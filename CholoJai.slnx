@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CholoJai.Api/CholoJai.Api.csproj" />
+    <Project Path="src/CholoJai.BuildingBlocks/CholoJai.BuildingBlocks.csproj" />
+    <Project Path="src/CholoJai.Domain/CholoJai.Domain.csproj" />
+    <Project Path="src/CholoJai.Infrastructure/CholoJai.Infrastructure.csproj" />
+    <Project Path="src/CholoJai.Worker/CholoJai.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CholoJai.ArchitectureTests/CholoJai.ArchitectureTests.csproj" />
+    <Project Path="tests/CholoJai.UnitTests/CholoJai.UnitTests.csproj" />
+  </Folder>
+</Solution>

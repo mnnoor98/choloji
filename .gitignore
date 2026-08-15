@@ -1,0 +1,38 @@
+# Build output
+**/bin/
+**/obj/
+**/TestResults/
+coverage/
+
+# Frontend dependencies/output
+**/node_modules/
+**/dist/
+**/.angular/
+**/www/
+
+# Local SDK/tool state
+.dotnet/
+.dotnet-home/
+.nuget/
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+**/secrets.json
+
+# IDE/OS
+.vs/
+.idea/
+.vscode/
+!.vscode/extensions.json
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Temporary files
+tmp/
+*.log
+

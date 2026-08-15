@@ -1,0 +1,150 @@
+<ion-app>
+  <ion-header class="ion-no-border">
+    <ion-toolbar>
+      <div class="topbar">
+        <a class="brand" href="/" aria-label="চল যাই home">
+          <span class="brand-mark">চ</span>
+          <span><b>চল যাই</b><small>আপনার কাছের বিশ্বস্ত গাড়ি</small></span>
+        </a>
+        @if (auth.authenticated()) {
+          <div class="account-actions"><button class="owner-button" type="button" (click)="openOnboarding()">Owner/Driver আবেদন</button><button class="session-button" type="button" (click)="logout()">লগআউট</button></div>
+        } @else {
+          <button class="avatar" type="button" aria-label="Profile">ন</button>
+        }
+      </div>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content [fullscreen]="true">
+    @if (!auth.authenticated()) {
+      <div class="auth-backdrop">
+        <section class="auth-panel" aria-labelledby="auth-title">
+          <span class="auth-mark">চ</span>
+          <div><small>PASSENGER ACCESS</small><h2 id="auth-title">মোবাইল নম্বর দিয়ে প্রবেশ করুন</h2></div>
+          @if (authStep() === 'phone') {
+            <label for="mobile">বাংলাদেশি মোবাইল নম্বর</label>
+            <input id="mobile" type="tel" inputmode="tel" autocomplete="tel" [value]="mobileNumber()" (input)="mobileNumber.set($any($event.target).value)" placeholder="01XXXXXXXXX">
+            <button class="auth-primary" type="button" (click)="requestOtp()" [disabled]="authBusy()">{{ authBusy() ? 'অপেক্ষা করুন…' : 'OTP নিন' }}</button>
+          } @else {
+            <p class="auth-note">{{ mobileNumber() }} নম্বরে পাঠানো ৬ সংখ্যার কোড দিন।</p>
+            @if (developmentOtp()) { <p class="dev-code">Development OTP: <b>{{ developmentOtp() }}</b></p> }
+            <label for="otp">OTP কোড</label>
+            <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [value]="otp()" (input)="otp.set($any($event.target).value)" placeholder="000000">
+            <button class="auth-primary" type="button" (click)="verifyOtp()" [disabled]="authBusy() || otp().length !== 6">{{ authBusy() ? 'যাচাই হচ্ছে…' : 'যাচাই করে প্রবেশ করুন' }}</button>
+            <button class="auth-secondary" type="button" (click)="authStep.set('phone')">নম্বর পরিবর্তন করুন</button>
+          }
+          @if (authError()) { <p class="auth-error">{{ authError() }}</p> }
+        </section>
+      </div>
+    }
+    @if (detailLoading() || selectedVehicle() || detailError()) {
+      <div class="detail-backdrop" (click)="closeVehicle()">
+        <aside class="detail-panel" (click)="$event.stopPropagation()" aria-label="Vehicle details">
+          <button class="detail-close" type="button" aria-label="Close" (click)="closeVehicle()">×</button>
+          @if (detailLoading()) {
+            <div class="detail-state"><ion-spinner name="crescent" /><p>গাড়ির তথ্য আনা হচ্ছে…</p></div>
+          } @else if (selectedVehicle(); as vehicle) {
+            <span class="detail-status"><i></i> AVAILABLE · GPS ONLINE</span>
+            <h2>{{ vehicle.registrationDisplay }}</h2>
+            <p class="vehicle-kind">{{ vehicle.vehicleType }}</p>
+            <div class="driver-row">
+              <span class="driver-avatar">{{ vehicle.driver.driverDisplayName.charAt(0) }}</span>
+              <div><small>বর্তমান verified driver</small><b>{{ vehicle.driver.driverDisplayName }}</b></div>
+              <span class="verified-badge">✓ Verified</span>
+            </div>
+            @if (revealedContact(); as contact) {
+              <div class="phone-reveal"><small>Driver mobile</small><strong>{{ contact.phoneNumber }}</strong><p>আজ আরও {{ contact.remainingUniqueRevealsToday }} জন unique driver-এর contact দেখতে পারবেন।</p></div>
+              <a class="call-button" [href]="'tel:' + contact.phoneNumber">এখনই কল করুন</a>
+            } @else {
+              <div class="privacy-note"><b>Contact access audited</b><p>নিরাপত্তার জন্য এই number দেখা audit log-এ সংরক্ষিত হবে এবং daily limit-এর অন্তর্ভুক্ত।</p></div>
+              <label class="consent-row"><input type="checkbox" [checked]="consentConfirmed()" (change)="consentConfirmed.set($any($event.target).checked)"><span>আমি যোগাযোগের নিয়ম মেনে driver-এর number ব্যবহার করব।</span></label>
+              <button class="reveal-button" type="button" (click)="revealContact()" [disabled]="!consentConfirmed() || revealBusy()">{{ revealBusy() ? 'যাচাই হচ্ছে…' : 'Driver number দেখুন' }}</button>
+            }
+            @if (detailError()) { <p class="detail-error">{{ detailError() }}</p> }
+          } @else {
+            <div class="detail-state error"><b>তথ্য পাওয়া যায়নি</b><p>{{ detailError() }}</p></div>
+          }
+        </aside>
+      </div>
+    }
+    @if (onboardingOpen()) {
+      <div class="onboarding-backdrop" (click)="onboardingOpen.set(false)">
+        <aside class="onboarding-panel" (click)="$event.stopPropagation()" aria-label="Owner and driver application">
+          <button class="detail-close" type="button" aria-label="Close" (click)="onboardingOpen.set(false)">×</button>
+          <header><small>OWNER / DRIVER ONBOARDING</small><h2>যাচাইয়ের জন্য আবেদন</h2><p>তথ্য submit করার পর admin যাচাই করবে। Approval-এর আগে গাড়ি public directory-তে আসবে না।</p></header>
+          @if (onboardingLoading()) {
+            <div class="detail-state"><ion-spinner name="crescent" /></div>
+          } @else if (onboardingApplications().length > 0) {
+            @for (application of onboardingApplications(); track application.id) {
+              <section class="application-status"><div><span>{{ application.status }}</span><small>{{ application.submittedAtUtc | date:'mediumDate' }}</small></div><h3>{{ application.vehicleRegistration }}</h3><p>{{ application.fullName }} · {{ application.vehicleType }}</p><div class="document-statuses">@for (document of application.documents; track document.documentType) { <span>✓ {{ document.documentType }} · {{ document.status }}</span> }</div>@if (application.decisionReason) { <p class="decision-reason">{{ application.decisionReason }}</p> }</section>
+            }
+          } @else {
+            <form class="onboarding-form" (submit)="$event.preventDefault(); submitOnboarding()">
+              <fieldset><legend>ব্যক্তিগত তথ্য</legend><label>পূর্ণ নাম<input required [value]="onboardingForm.fullName" (input)="onboardingForm.fullName=$any($event.target).value"></label><label>NID নম্বর<input required inputmode="numeric" [value]="onboardingForm.nidNumber" (input)="onboardingForm.nidNumber=$any($event.target).value"></label><label class="wide">বর্তমান ঠিকানা<input required [value]="onboardingForm.presentAddress" (input)="onboardingForm.presentAddress=$any($event.target).value"></label><label class="wide">স্থায়ী ঠিকানা<input required [value]="onboardingForm.permanentAddress" (input)="onboardingForm.permanentAddress=$any($event.target).value"></label></fieldset>
+              <fieldset><legend>Driver তথ্য</legend><label>Driving licence<input required [value]="onboardingForm.drivingLicenceNumber" (input)="onboardingForm.drivingLicenceNumber=$any($event.target).value"></label><label>Category<select [value]="onboardingForm.licenceCategory" (change)="onboardingForm.licenceCategory=$any($event.target).value"><option>Professional</option><option>NonProfessional</option></select></label><label>Licence expiry<input required type="date" [value]="onboardingForm.licenceExpiresOn" (input)="onboardingForm.licenceExpiresOn=$any($event.target).value"></label><label>Emergency mobile<input required type="tel" [value]="onboardingForm.emergencyContact" (input)="onboardingForm.emergencyContact=$any($event.target).value"></label></fieldset>
+              <fieldset><legend>গাড়ির তথ্য</legend><label>Registration number<input required [value]="onboardingForm.vehicleRegistration" (input)="onboardingForm.vehicleRegistration=$any($event.target).value"></label><label>Vehicle type<select [value]="onboardingForm.vehicleType" (change)="onboardingForm.vehicleType=$any($event.target).value"><option value="car">Car</option><option value="microbus">Microbus</option><option value="pickup">Pickup</option></select></label><label>Manufacturer<input required [value]="onboardingForm.manufacturer" (input)="onboardingForm.manufacturer=$any($event.target).value"></label><label>Model<input required [value]="onboardingForm.model" (input)="onboardingForm.model=$any($event.target).value"></label><label>Color<input required [value]="onboardingForm.color" (input)="onboardingForm.color=$any($event.target).value"></label><label>Manufacturing year<input required type="number" min="1980" max="2027" [value]="onboardingForm.manufacturingYear" (input)="onboardingForm.manufacturingYear=$any($event.target).valueAsNumber"></label><label>Engine number<input required [value]="onboardingForm.engineNumber" (input)="onboardingForm.engineNumber=$any($event.target).value"></label><label>Chassis number<input required [value]="onboardingForm.chassisNumber" (input)="onboardingForm.chassisNumber=$any($event.target).value"></label></fieldset>
+              <fieldset class="documents"><legend>Required documents</legend><div><b>Registration certificate</b><input required placeholder="Document number" [value]="onboardingForm.registrationNumber" (input)="onboardingForm.registrationNumber=$any($event.target).value"><input required type="date" [value]="onboardingForm.registrationIssueDate" (input)="onboardingForm.registrationIssueDate=$any($event.target).value"><input required type="date" [value]="onboardingForm.registrationExpiryDate" (input)="onboardingForm.registrationExpiryDate=$any($event.target).value"></div><div><b>Tax token</b><input required placeholder="Document number" [value]="onboardingForm.taxTokenNumber" (input)="onboardingForm.taxTokenNumber=$any($event.target).value"><input required type="date" [value]="onboardingForm.taxIssueDate" (input)="onboardingForm.taxIssueDate=$any($event.target).value"><input required type="date" [value]="onboardingForm.taxExpiryDate" (input)="onboardingForm.taxExpiryDate=$any($event.target).value"></div><div><b>Fitness certificate</b><input required placeholder="Document number" [value]="onboardingForm.fitnessNumber" (input)="onboardingForm.fitnessNumber=$any($event.target).value"><input required type="date" [value]="onboardingForm.fitnessIssueDate" (input)="onboardingForm.fitnessIssueDate=$any($event.target).value"><input required type="date" [value]="onboardingForm.fitnessExpiryDate" (input)="onboardingForm.fitnessExpiryDate=$any($event.target).value"></div></fieldset>
+              <label class="onboarding-consent"><input type="checkbox" [checked]="onboardingForm.requestedSelfAsDriver" (change)="onboardingForm.requestedSelfAsDriver=$any($event.target).checked">নিজেকে current driver হিসেবে assign করার আবেদন</label><label class="onboarding-consent"><input type="checkbox" [checked]="onboardingForm.termsAccepted" (change)="onboardingForm.termsAccepted=$any($event.target).checked">আমি তথ্য সঠিক এবং verification-এর জন্য submit করতে সম্মত।</label>
+              @if (onboardingError()) { <p class="onboarding-error">{{ onboardingError() }}</p> }
+              <button class="submit-application" type="submit" [disabled]="onboardingBusy() || !onboardingForm.termsAccepted">{{ onboardingBusy() ? 'Submit হচ্ছে…' : 'Application submit করুন' }}</button>
+              @if (!onboardingForm.termsAccepted) { <p class="submit-hint">Submit button চালু করতে উপরের তথ্য-সঠিকতার সম্মতিতে tick দিন।</p> }
+            </form>
+          }
+        </aside>
+      </div>
+    }
+    <main class="page-shell">
+      <section class="hero">
+        <div>
+          <span class="eyebrow">LIVE VEHICLE DIRECTORY</span>
+          <h1>কাছের গাড়ি খুঁজুন,<br><em>সরাসরি কথা বলুন</em></h1>
+          <p>Verified driver ও GPS-online গাড়ি—এক নজরে আপনার আশেপাশে।</p>
+        </div>
+        <div class="hero-actions">
+          <ion-button class="location-button" (click)="useMyLocation()" [disabled]="locating()">
+            @if (locating()) { <ion-spinner name="crescent" /> } @else { আমার location ব্যবহার করুন }
+          </ion-button>
+          <button class="refresh-button" type="button" (click)="loadNearby()" [disabled]="loading()">↻ রিফ্রেশ</button>
+        </div>
+      </section>
+
+      <section class="map-card" aria-label="Nearby vehicle map">
+        <div #map class="map"></div>
+        <div class="map-status">
+          <span class="pulse"></span>
+          <b>{{ vehicles().length }}</b>টি গাড়ি এখন available
+        </div>
+        <div class="map-legend"><span></span> Available & GPS Online</div>
+      </section>
+
+      <section class="results">
+        <div class="section-heading">
+          <div><span>NEARBY</span><h2>আপনার কাছের গাড়ি</h2></div>
+          @if (updatedAt()) { <small>আপডেট: এইমাত্র</small> }
+        </div>
+
+        @if (loading()) {
+          <div class="state-card"><ion-spinner name="crescent" /><p>কাছের গাড়ি খোঁজা হচ্ছে…</p></div>
+        } @else if (error()) {
+          <div class="state-card error"><b>সংযোগ করা যায়নি</b><p>{{ error() }}</p><button type="button" (click)="loadNearby()">আবার চেষ্টা করুন</button></div>
+        } @else if (vehicles().length === 0) {
+          <div class="state-card"><b>এই মুহূর্তে গাড়ি পাওয়া যায়নি</b><p>কিছুক্ষণ পর রিফ্রেশ করুন অথবা search location পরিবর্তন করুন।</p></div>
+        } @else {
+          <div class="vehicle-grid">
+            @for (vehicle of vehicles(); track trackVehicle($index, vehicle)) {
+              <article class="vehicle-card" (click)="openVehicle(vehicle)" (keydown.enter)="openVehicle(vehicle)" tabindex="0">
+                <div class="vehicle-visual"><span>✓ VERIFIED</span><strong>{{ vehicle.vehicleType === 'car' ? '🚘' : '🚐' }}</strong></div>
+                <div class="vehicle-copy">
+                  <div class="vehicle-topline"><span class="online-dot"></span>AVAILABLE <small>{{ formatDistance(vehicle.distanceMeters) }}</small></div>
+                  <h3>{{ vehicle.registrationDisplay }}</h3>
+                  <p>{{ vehicle.vehicleType }} · GPS updated এখনই</p>
+                  <button type="button">বিস্তারিত দেখুন <span>→</span></button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </main>
+  </ion-content>
+</ion-app>
