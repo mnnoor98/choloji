@@ -15,6 +15,10 @@ docker compose up -d postgres
 ```
 
 On a fresh volume, scripts in `database/` create the PostGIS schema and one eligible demo vehicle/device.
+While the API runs in Development, it also seeds and refreshes the four vehicles in
+`database/003_nearby_demo_fleet.sql` every 20 seconds. The demo fleet therefore remains
+visible without running a separate PowerShell refresh loop. This service is not enabled
+outside Development.
 
 ## 2. Configure and run the API
 

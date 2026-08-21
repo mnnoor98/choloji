@@ -3,6 +3,7 @@ using CholoJai.Api.FleetGps;
 using CholoJai.Api.Identity;
 using CholoJai.Api.PassengerDirectory;
 using CholoJai.Api.Onboarding;
+using CholoJai.Api.Admin;
 using CholoJai.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -23,6 +24,10 @@ builder.Services.AddCholoJaiIdentity(builder.Configuration, builder.Environment)
 builder.Services.Configure<GpsIngestionOptions>(builder.Configuration.GetSection(GpsIngestionOptions.SectionName));
 builder.Services.Configure<ContactRevealOptions>(builder.Configuration.GetSection(ContactRevealOptions.SectionName));
 builder.Services.AddCholoJaiInfrastructure(builder.Configuration);
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHostedService<DevelopmentDemoFleetService>();
+}
 
 var app = builder.Build();
 
@@ -41,6 +46,8 @@ app.MapGpsEndpoints();
 app.MapIdentityEndpoints();
 app.MapOnboardingEndpoints();
 app.MapPassengerDirectoryEndpoints();
+app.MapAdminFleetEndpoints();
+app.MapAdminVerificationEndpoints();
 
 app.MapGet("/api/v1/system/info", () => Results.Ok(new
 {

@@ -32,9 +32,12 @@ Docker is not currently installed on the original development machine; install i
 4. In each app directory, run `npm ci` and then `npm run build` or `npm start`.
 5. Run backend tests with `dotnet test --no-build`.
 
+On Windows, `run-choloji.bat` performs the checks, starts Docker infrastructure,
+and opens the API, mobile app, and admin portal in separate terminal windows.
+Run `run-choloji.bat stop` to stop Docker services without deleting database data.
+
 Never commit `.env`, credentials, real identity documents, production GPS payloads, or personal data.
 
 ## Documentation
 
 Start with `docs/MVP_SCOPE.md`, `docs/ARCHITECTURE_SPECIFICATION.md`, `docs/DATABASE_ERD_AND_DATA_MODEL.md`, and `docs/API_AND_GPS_CONTRACT.md`.
-
